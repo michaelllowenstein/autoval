@@ -1,0 +1,12 @@
+{
+  "name": "@autoval",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "install:all": "cd api && npm install --prefix api && cd ../client && npm install && cd ..",
+    "local": "npm run api:local & npm run client:local",
+    "client:local": "cd client && npm run local",
+    "api:local": "cd api && npm run local",
+    "build": "cd client && npm run build"
+  }
+}

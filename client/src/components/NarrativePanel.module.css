@@ -1,0 +1,32 @@
+.wrap { display: flex; flex-direction: column; gap: 1.25rem; }
+
+.card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+}
+
+.cardHeader {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg3);
+}
+
+.badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 20px;
+  border: 1px solid;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.text {
+  padding: 1.25rem 1.5rem;
+  font-size: 14px;
+  line-height: 1.85;
+  color: var(--text2);
+  white-space: pre-wrap;
+  font-family: var(--font-serif);
+}

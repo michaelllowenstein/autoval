@@ -1,0 +1,79 @@
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.table th {
+  padding: 8px 10px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.table td {
+  padding: 10px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.metricCol { color: var(--text3); }
+
+.metricName {
+  color: var(--text2);
+  font-weight: 500;
+  white-space: nowrap;
+  min-width: 120px;
+}
+
+.scoreCell { min-width: 160px; }
+
+.barWrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.bar {
+  height: 4px;
+  border-radius: 2px;
+  transition: width 0.4s ease;
+  flex-shrink: 0;
+}
+
+.barScore {
+  font-size: 13px;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  flex-shrink: 0;
+}
+
+.rationale {
+  font-size: 11px;
+  color: var(--text3);
+  line-height: 1.5;
+}
+
+.na { color: var(--text3); }
+
+.avgRow td {
+  background: var(--bg3);
+  border-top: 1px solid var(--border2);
+}
+
+.avgRow .metricName {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text3);
+}
