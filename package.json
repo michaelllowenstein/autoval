@@ -3,10 +3,15 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "install:all": "cd api && npm install --prefix api && cd ../client && npm install && cd ..",
+    "install:all": "cd api && npm install && cd ../client && npm install && cd ..",
     "local": "npm run api:local & npm run client:local",
     "client:local": "cd client && npm run local",
     "api:local": "cd api && npm run local",
-    "build": "cd client && npm run build"
+    "build:api": "cd api && npm run build",
+    "build:client": "cd client && npm run build",
+    "build": "concurrently \"npm run build:api\" \"npm run build:client\""
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.7"
   }
 }
