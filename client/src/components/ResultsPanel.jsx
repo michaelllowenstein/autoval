@@ -1,8 +1,7 @@
 import { useState } from 'react'
-import ScoreChart from './ScoreChart.jsx'
-import ScoreTable from './ScoreTable.jsx'
-import NarrativePanel from './NarrativePanel.jsx'
-import DiffPanel from './DiffPanel.jsx'
+const ScoreChart = lazy(() => import('./ScoreChart.jsx'));
+const NarrativePanel = lazy(() => import('./NarrativePanel.jsx'));
+const DiffPanel = lazy(() => import('./DiffPanel.jsx'));
 import styles from './ResultsPanel.module.css'
 
 const VIEWS = ['overview', 'narrative', 'diff']
@@ -37,7 +36,9 @@ export default function ResultsPanel({ result, metrics }) {
         <div className={styles.overviewGrid}>
           <div className={styles.chartCard}>
             <div className={styles.cardLabel}>Radar — metric profile</div>
-            <ScoreChart scores={result.scores} metrics={metrics} colors={COLORS} />
+            <Suspense fallback={<p>Loading chart...</p>}>
+              <ScoreChart scores={result.scores} metrics={metrics} colors={COLORS} />
+            </Suspense>
           </div>
           <div className={styles.tableCard}>
             <div className={styles.cardLabel}>Score breakdown</div>
@@ -55,11 +56,15 @@ export default function ResultsPanel({ result, metrics }) {
       )}
 
       {view === 'narrative' && (
-        <NarrativePanel narrative={result.narrative} labels={labels} colors={COLORS} />
+        <Suspense fallback={<p>Loading panel...</p>}>
+          <NarrativePanel narrative={result.narrative} labels={labels} colors={COLORS} />
+        </Suspense>
       )}
 
       {view === 'diff' && (
-        <DiffPanel labels={labels} />
+        <Suspense fallback={<p>Loading panel...</p>}>
+          <DiffPanel labels={labels} />
+        </Suspense>
       )}
     </div>
   )

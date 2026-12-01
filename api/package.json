@@ -2,9 +2,13 @@
   "name": "@autoval/api",
   "version": "1.0.0",
   "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
-    "build": "esbuild",
+    "build": "node --check server.js",
     "start": "node server.js",
+    "dev": "node --watch server.js",
     "local": "node --watch server.js"
   },
   "dependencies": {

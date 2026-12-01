@@ -2,14 +2,22 @@
   "name": "@autoval",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
-    "install:all": "cd api && npm install && cd ../client && npm install && cd ..",
-    "local": "npm run api:local & npm run client:local",
-    "client:local": "cd client && npm run local",
-    "api:local": "cd api && npm run local",
-    "build:api": "cd api && npm run build",
-    "build:client": "cd client && npm run build",
-    "build": "concurrently \"npm run build:api\" \"npm run build:client\""
+    "install:all": "npm ci --prefix api && npm ci --prefix client",
+    "local": "npm run dev",
+    "dev": "concurrently --kill-others-on-fail -n API,CLIENT \"npm run api:local\" \"npm run client:local\"",
+    "client:local": "npm --prefix client run local",
+    "api:local": "npm --prefix api run local",
+    "build:api": "npm --prefix api run build",
+    "build:client": "npm --prefix client run build",
+    "build": "concurrently --kill-others-on-fail -n API,CLIENT \"npm run build:api\" \"npm run build:client\"",
+    "preview": "npm --prefix client run preview",
+    "audit": "npm audit --prefix api && npm audit --prefix client",
+    "clean": "rm -rf client/dist",
+    "check": "npm run build"
   },
   "devDependencies": {
     "concurrently": "^10.0.7"
