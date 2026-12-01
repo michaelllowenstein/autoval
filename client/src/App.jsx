@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useState, lazy, Suspense } from 'react'
 import InputPanel from './components/InputPanel.jsx'
-import ResultsPanel from './components/ResultsPanel.jsx'
+const ResultsPanel = lazy(() => import('./components/ResultsPanel.jsx'));
 import styles from './App.module.css'
+import { apiUrl } from './config/api.js'
+import { readSSE } from './lib/sse.js'
 
 const METRICS = [
   'correctness', 'reasoning quality', 'clarity & structure',
@@ -66,48 +68,64 @@ export default function App() {
     }
 
     try {
-      const res = await fetch('/api/evaluate', {
+      const res = await fetch(apiUrl('/api/evaluate'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify(payload),
       })
 
-      const reader = res.body.getReader()
-      const decoder = new TextDecoder()
-      let buffer = ''
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}))
 
-      while (true) {
-        const { done, value } = await reader.read()
-        if (done) break
-        buffer += decoder.decode(value, { stream: true })
-
-        const lines = buffer.split('\n')
-        buffer = lines.pop()
-
-        for (const line of lines) {
-          if (line.startsWith('data:')) {
-            try {
-              const data = JSON.parse(line.slice(5).trim())
-              const eventLine = lines[lines.indexOf(line) - 1] || ''
-              const event = eventLine.startsWith('event:')
-                ? eventLine.slice(6).trim() : 'delta'
-
-              if (event === 'delta') {
-                setStreamBuffer(prev => prev + (data.text || ''))
-              } else if (event === 'result') {
-                setResult(data.data)
-                setStatus('done')
-                setActiveView('results')
-              } else if (event === 'error') {
-                setErrorMsg(data.message)
-                setStatus('error')
-              }
-            } catch {}
-          }
-        }
+        throw new Error(
+          body.error || `API returned HTTP ${res.status}`
+        )
       }
-    } catch (err) {
-      setErrorMsg('Connection failed. Is the backend running on :3001?')
+
+      const contentType = res.headers.get('content-type') || ''
+
+      if (!contentType.includes('text/event-stream')) {
+        throw new Error('Unexpected API response format.')
+      }
+
+      let evaluation = null
+      let completed = false
+
+      for await (const { event, data } of readSSE(res.body)) {
+        switch (event) {
+          case 'delta':
+            setStreamBuffer(prev => prev + (data.text || ''))
+            break
+
+          case 'result':
+            evaluation = data.data
+            break
+
+          case 'error':
+            throw new Error(data.message || 'Evaluation failed.')
+
+          case 'done':
+            completed = true
+            break
+
+          default:
+            break
+        }
+
+        if (completed) break
+      }
+
+      if (!completed || !evaluation?.scores) {
+        throw new Error('Evaluation stream ended unexpectedly.')
+      }
+
+      setResult(evaluation)
+      setStatus('done')
+      setActiveView('results')
+    } catch (error) {
+      setErrorMsg(error.message || 'Evaluation failed.')
       setStatus('error')
     }
 
@@ -154,7 +172,9 @@ export default function App() {
           />
         )}
         {activeView === 'results' && result && (
-          <ResultsPanel result={result} metrics={selectedMetrics} />
+          <Suspense fallback={<div>Loading evaluation results...</div>}>
+            <ResultsPanel result={result} metrics={selectedMetrics} />
+          </Suspense>
         )}
       </main>
     </div>

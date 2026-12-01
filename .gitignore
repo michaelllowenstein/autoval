@@ -1,7 +1,12 @@
 node_modules/
-api/node_modules/
-client/node_modules/
-client/dist/
-api/.env
+dist/
+coverage/
+.vercel/
+.railway/
+
+.env
+.env.*
+!.env.example
+
 .DS_Store
 *.log

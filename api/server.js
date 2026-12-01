@@ -5,8 +5,35 @@ import { config } from "dotenv";
 
 config();
 
+if (!process.env.ANTHROPIC_API_KEY?.trim()) {
+  console.error('Missing ANTHROPIC_API_KEY');
+  process.exit(1);
+}
+
 const app = express();
-app.use(cors());
+const allowedOrigins = new Set(
+  (
+    process.env.CORS_ORIGINS ||
+    'http://localhost:5173,http://localhost:4173'
+  )
+    .split(',')
+    .map(origin => origin.trim())
+    .filter(Boolean)
+);
+
+app.use(cors({
+  origin(origin, callback) {
+    callback(
+      null,
+      !origin || allowedOrigins.has(origin)
+    );
+  },
+  methods: ['GET', 'POST', 'OPTIONS'],
+  allowedHeaders: [
+    'Content-Type',
+    'Authorization',
+  ],
+}));
 app.use(express.json({ limit: "2mb" }));
 
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
@@ -64,18 +91,53 @@ Be exacting. If both responses are mediocre, say so. Scores must genuinely diffe
 }
 
 app.post("/api/evaluate", async (req, res) => {
-  const { prompt, responses, metrics } = req.body;
 
-  if (!prompt || !responses || responses.length < 2) {
-    return res.status(400).json({ error: "Need a prompt and at least 2 responses." });
-  }
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return res.status(500).json({ error: "ANTHROPIC_API_KEY not set in environment." });
+  const { prompt, responses, metrics } = req.body ?? {};
+
+  const isText = (value, max) =>
+    typeof value === 'string' &&
+    value.trim().length > 0 &&
+    value.length <= max;
+
+  const valid =
+    isText(prompt, 20000) &&
+    Array.isArray(responses) &&
+    responses.length >= 2 &&
+    responses.length <= 5 &&
+    responses.every(response =>
+      response &&
+      isText(response.label, 100) &&
+      isText(response.text, 50000)
+    ) &&
+    Array.isArray(metrics) &&
+    metrics.length >= 1 &&
+    metrics.length <= 9 &&
+    metrics.every(metric => isText(metric, 100));
+
+  if (!valid) {
+    return res.status(400).json({
+      error: 'Invalid evaluation payload.',
+    });
   }
 
-  res.setHeader("Content-Type", "text/event-stream");
-  res.setHeader("Cache-Control", "no-cache");
-  res.setHeader("Connection", "keep-alive");
+  const labels = responses.map(r =>
+    r.label.trim().toLowerCase()
+  );
+
+  if (new Set(labels).size !== labels.length) {
+    return res.status(400).json({
+      error: 'Response labels must be unique.',
+    });
+  }
+
+  res.set({
+    'Content-Type': 'text/event-stream; charset=utf-8',
+    'Cache-Control': 'no-cache, no-transform',
+    'Connection': 'keep-alive',
+    'X-Accel-Buffering': 'no',
+  });
+
+  res.flushHeaders();
 
   const send = (event, data) =>
     res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
@@ -86,7 +148,7 @@ app.post("/api/evaluate", async (req, res) => {
     let fullText = "";
 
     const stream = client.messages.stream({
-      model: "claude-sonnet-4-20250514",
+      model: process.env.ANTHROPIC_MODEL || "claude-sonnet-4-20250514",
       max_tokens: 4000,
       system: STYLE_SYSTEM,
       messages: [
